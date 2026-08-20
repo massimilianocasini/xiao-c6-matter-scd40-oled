@@ -1449,11 +1449,9 @@ static esp_err_t app_attribute_update_cb(attribute::callback_type_t type,
                 val->val.b = false;
                 attribute::update(endpoint_id, cluster_id, attribute_id, val);
             }
-        }
 
-        // On/Off cluster (for altitude, temperature offset virtual dimmers)
-        // Matter automatically tries to set on/off when level changes - handle it gracefully
-        if (cluster_id == OnOff::Id && attribute_id == OnOff::Attributes::OnOff::Id) {
+            // On/Off cluster (for altitude, temperature offset virtual dimmers)
+            // Matter automatically tries to set on/off when level changes - handle it gracefully
             if (endpoint_id == scd40_altitude_endpoint_id || endpoint_id == scd40_temp_offset_endpoint_id) {
                 // These are virtual dimmers - always keep them "on", silently ignore state changes
                 return ESP_OK;
@@ -1950,9 +1948,9 @@ static void thread_status_led_task(void *arg)
                 case OT_DEVICE_ROLE_ROUTER:
                     // Router - Single blink (250ms ON, 750ms OFF = 1 second cycle)
                     gpio_set_level(GPIO_STATUS_LED, 1);
-                    vTaskDelay(pdMS_TO_TICKS(1000));
-                    gpio_set_level(GPIO_STATUS_LED, 0);
                     vTaskDelay(pdMS_TO_TICKS(250));
+                    gpio_set_level(GPIO_STATUS_LED, 0);
+                    vTaskDelay(pdMS_TO_TICKS(750));
                     break;
 
                 case OT_DEVICE_ROLE_LEADER:

@@ -2,13 +2,13 @@
 
 ## Bug fix
 
-- [ ] **LED Router — pattern errato** (`thread_status_led_task`)
-  Il codice produce 1000ms ON + 250ms OFF, indistinguibile dall'End Device (solid ON).
-  Correggere a 250ms ON + 750ms OFF come da documentazione.
+- [x] **LED Router — pattern errato** (`thread_status_led_task`)
+  Il codice produceva 1000ms ON + 250ms OFF, indistinguibile dall'End Device (solid ON).
+  Corretto a 250ms ON + 750ms OFF come da documentazione.
 
-- [ ] **Dead code in `app_attribute_update_cb`**
+- [x] **Dead code in `app_attribute_update_cb`**
   Il controllo `if (cluster_id == OnOff::Id && attribute_id == OnOff::Attributes::OnOff::Id)`
-  appare due volte di seguito. Unificare in un unico blocco.
+  appariva due volte di seguito. Unificato in un unico blocco.
 
 ## Miglioramenti
 
