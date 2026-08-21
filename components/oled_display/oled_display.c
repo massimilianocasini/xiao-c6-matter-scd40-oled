@@ -621,7 +621,8 @@ esp_err_t oled_update_sensor_display(uint16_t co2_ppm, float temp_c, float humid
                                       uint8_t day, uint8_t month, uint16_t year,
                                       uint8_t hour, uint8_t minute, uint8_t second,
                                       uint8_t air_quality_index,
-                                      oled_rotating_value_t rotating_value)
+                                      oled_rotating_value_t rotating_value,
+                                      bool sensor_ok)
 {
     if (!s_oled.initialized) return ESP_ERR_INVALID_STATE;
 
@@ -647,43 +648,66 @@ esp_err_t oled_update_sensor_display(uint16_t co2_ppm, float temp_c, float humid
     //   - Label line (small font, row 16) centered above the value
     //   - Big value (16px tall, rows 32-47) centered horizontally
     // Blink the whole block when showing CO2 with poor air quality (index > 3),
-    // same behaviour the old fixed PPM/air-quality line had.
+    // same behaviour the old fixed PPM/air-quality line had. When the sensor
+    // is not communicating, the block instead blinks a "SCD40 ERR" message
+    // so a disconnected/failed sensor is obvious instead of showing frozen
+    // or zeroed readings.
     s_oled.blink_state = !s_oled.blink_state;
-    bool is_co2_poor = (rotating_value == OLED_ROTATING_CO2) && (air_quality_index > 3);
-    bool show_block = !is_co2_poor || s_oled.blink_state;
 
-    if (show_block) {
-        char label_buf[20];
-        char value_buf[16];
+    if (!sensor_ok) {
+        if (s_oled.blink_state) {
+            const char *label_buf = "SENSORE CO2";
+            const char *value_buf = "SCD40 ERR";
 
-        switch (rotating_value) {
-            case OLED_ROTATING_TEMPERATURE:
-                snprintf(label_buf, sizeof(label_buf), "TEMPERATURA");
-                snprintf(value_buf, sizeof(value_buf), "%.1f C", temp_c);
-                break;
-            case OLED_ROTATING_HUMIDITY:
-                snprintf(label_buf, sizeof(label_buf), "UMIDITA'");
-                snprintf(value_buf, sizeof(value_buf), "%.1f %%", humidity);
-                break;
-            case OLED_ROTATING_CO2:
-            default:
-                snprintf(label_buf, sizeof(label_buf), "%s",
-                         get_air_quality_text_it(air_quality_index));
-                snprintf(value_buf, sizeof(value_buf), "%u ppm", co2_ppm);
-                break;
+            // Small font (8px) for both lines - the 2x-scaled font made
+            // "SCD40 ERR" too large/cramped for this block.
+            uint8_t label_len = strlen(label_buf);
+            uint8_t label_x = (label_len * 8 < OLED_WIDTH) ? (OLED_WIDTH - label_len * 8) / 2 : 0;
+            oled_set_cursor(label_x, 3 * 8);
+            oled_draw_string(label_buf);
+
+            uint8_t value_len = strlen(value_buf);
+            uint8_t value_x = (value_len * 8 < OLED_WIDTH) ? (OLED_WIDTH - value_len * 8) / 2 : 0;
+            oled_set_cursor(value_x, 4 * 8);
+            oled_draw_string(value_buf);
         }
+    } else {
+        bool is_co2_poor = (rotating_value == OLED_ROTATING_CO2) && (air_quality_index > 3);
+        bool show_block = !is_co2_poor || s_oled.blink_state;
 
-        // Label: small font (8px), centered on row 16 (line 2)
-        uint8_t label_len = strlen(label_buf);
-        uint8_t label_x = (label_len * 8 < OLED_WIDTH) ? (OLED_WIDTH - label_len * 8) / 2 : 0;
-        oled_set_cursor(label_x, 2 * 8);
-        oled_draw_string(label_buf);
+        if (show_block) {
+            char label_buf[20];
+            char value_buf[16];
 
-        // Value: 2x-scaled font (16px), centered on rows 32-47 (lines 4-5)
-        uint8_t value_len = strlen(value_buf);
-        uint8_t value_x = (value_len * 16 < OLED_WIDTH) ? (OLED_WIDTH - value_len * 16) / 2 : 0;
-        oled_set_cursor(value_x, 4 * 8);
-        oled_draw_string_2x(value_buf);
+            switch (rotating_value) {
+                case OLED_ROTATING_TEMPERATURE:
+                    snprintf(label_buf, sizeof(label_buf), "TEMPERATURA");
+                    snprintf(value_buf, sizeof(value_buf), "%.1f C", temp_c);
+                    break;
+                case OLED_ROTATING_HUMIDITY:
+                    snprintf(label_buf, sizeof(label_buf), "UMIDITA'");
+                    snprintf(value_buf, sizeof(value_buf), "%.1f %%", humidity);
+                    break;
+                case OLED_ROTATING_CO2:
+                default:
+                    snprintf(label_buf, sizeof(label_buf), "%s",
+                             get_air_quality_text_it(air_quality_index));
+                    snprintf(value_buf, sizeof(value_buf), "%u ppm", co2_ppm);
+                    break;
+            }
+
+            // Label: small font (8px), centered on row 16 (line 2)
+            uint8_t label_len = strlen(label_buf);
+            uint8_t label_x = (label_len * 8 < OLED_WIDTH) ? (OLED_WIDTH - label_len * 8) / 2 : 0;
+            oled_set_cursor(label_x, 2 * 8);
+            oled_draw_string(label_buf);
+
+            // Value: 2x-scaled font (16px), centered on rows 32-47 (lines 4-5)
+            uint8_t value_len = strlen(value_buf);
+            uint8_t value_x = (value_len * 16 < OLED_WIDTH) ? (OLED_WIDTH - value_len * 16) / 2 : 0;
+            oled_set_cursor(value_x, 4 * 8);
+            oled_draw_string_2x(value_buf);
+        }
     }
 
     // Line 7: I/O status + Thread status + Node count

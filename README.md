@@ -25,7 +25,7 @@ This project implements a Matter-compatible multi-function sensor and I/O board 
   - SCD40 Control endpoints (calibration, ASC, low power mode, persist, self-test, altitude, temp offset) (endpoints 11-17)
 - **Thread Networking**: IEEE 802.15.4 mesh networking for reliable connectivity
 - **OTA Support**: Over-the-air firmware updates enabled
-- **OpenHAB Compatible**: Works with OpenHAB Matter binding for home automation integration (CO2 PPM requires OpenHAB 5.2+, Air Quality works on all versions)
+- **OpenHAB Compatible**: Works with OpenHAB Matter binding for home automation integration (CO2 PPM requires OpenHAB 5.2+, Air Quality works on all versions
 - **Wokwi Simulator Support**: Can be simulated in Wokwi
 - **Factory Reset**: Button-based factory reset functionality
 - **NVS Persistence**: SCD40 configuration (altitude, temperature offset) persisted across reboots
@@ -138,6 +138,12 @@ Air quality text in Italian (shown as the label during the CO2 phase):
   - `Scarsa` (Poor, 1500-1999 ppm) - **whole block blinks**
   - `Pessima` (Very Poor, 2000-4999 ppm) - **whole block blinks**
   - `Pericolosa` (Extremely Poor, >=5000 ppm) - **whole block blinks**
+
+**SCD40 communication error**: if the sensor stops responding (3 consecutive
+failed I2C reads, see I2C Auto-Recovery under Troubleshooting), the rotating
+block is replaced by a blinking `SENSORE CO2` / `SCD40 ERR` message instead of
+freezing on the last valid reading. It reverts to normal as soon as a
+measurement succeeds again (including after automatic I2C bus recovery).
 
 **Line details:**
 - **Line 0**: Date/time in format `DD/MM/YY  HH:MM` (synchronized via NTP)
