@@ -17,9 +17,14 @@
   può generare più eventi Matter per una singola chiusura fisica. Aggiungere almeno
   2-3 letture stabili consecutive prima di notificare.
 
-- [ ] **OLED indipendente dal ciclo SCD40**
-  L'aggiornamento del display è agganciato alla lettura del sensore (ogni 5s).
-  Se SCD40 è scollegato, l'OLED si congela. Separare in un task dedicato.
+- [x] **OLED indipendente dal ciclo SCD40**
+  L'aggiornamento del display è ora gestito da `display_rotation_task`, un task
+  dedicato con cadenza propria (`CONFIG_DISPLAY_UPDATE_INTERVAL_MS`), separato
+  da `scd40_sensor_task` (lettura ogni 5s). Inoltre, se il sensore smette di
+  rispondere (letture I2C fallite consecutive oltre `SCD40_MAX_ERRORS_BEFORE_REINIT`),
+  `scd40_available` viene rimessa a `false` e l'OLED mostra un messaggio
+  lampeggiante "SCD40 ERR" al posto del valore rotante, invece di congelarsi
+  sull'ultima lettura valida.
 
 - [ ] **Backoff su recovery I2C fallita**
   Quando la reinizializzazione del bus I2C fallisce, il contatore errori viene comunque

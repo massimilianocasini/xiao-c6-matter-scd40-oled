@@ -376,7 +376,9 @@ esp_err_t oled_show_humidity(uint8_t line, float humidity_percent);
  * - Lines 1-6: Rotating big value (2x-scaled) selected by `rotating_value`,
  *   with a small label above it: air quality text for CO2, "TEMPERATURA"
  *   for temperature, "UMIDITA'" for humidity. Entire block blinks when
- *   showing CO2 with poor air quality (index > 3).
+ *   showing CO2 with poor air quality (index > 3). When `sensor_ok` is
+ *   false, this block is replaced by a blinking "SCD40 ERR" message
+ *   instead of showing stale/zeroed sensor values.
  * - Line 7: I/O status, Thread status (T:C/T:D), Node count (N:X)
  *
  * The caller drives the rotation timing (e.g. temperature 5s, humidity 3s,
@@ -398,6 +400,8 @@ esp_err_t oled_show_humidity(uint8_t line, float humidity_percent);
  * @param[in] second Second (0-59)
  * @param[in] air_quality_index Air quality level (1=Good, 2=Fair, 3=Moderate, 4=Poor, 5=VeryPoor, 6=ExtremelyPoor)
  * @param[in] rotating_value Which value (temperature/humidity/CO2) to show large right now
+ * @param[in] sensor_ok false if the SCD40 is not communicating (e.g. disconnected or
+ *                       I2C errors) - shows "SCD40 ERR" instead of the rotating value
  * @return ESP_OK on success
  */
 esp_err_t oled_update_sensor_display(uint16_t co2_ppm, float temp_c, float humidity,
@@ -406,7 +410,8 @@ esp_err_t oled_update_sensor_display(uint16_t co2_ppm, float temp_c, float humid
                                       uint8_t day, uint8_t month, uint16_t year,
                                       uint8_t hour, uint8_t minute, uint8_t second,
                                       uint8_t air_quality_index,
-                                      oled_rotating_value_t rotating_value);
+                                      oled_rotating_value_t rotating_value,
+                                      bool sensor_ok);
 
 /**
  * @brief Display startup splash screen

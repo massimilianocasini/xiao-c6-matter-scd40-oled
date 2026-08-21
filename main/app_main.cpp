@@ -1602,8 +1602,11 @@ static void scd40_sensor_task(void *arg)
         esp_err_t err = scd40_read_measurement(&co2, &temperature, &humidity);
 
         if (err == ESP_OK) {
-            // Reset error counter on successful read
+            // Reset error counter on successful read and mark the sensor as
+            // communicating again (it may have been flagged unavailable below
+            // after a run of failed reads while disconnected).
             scd40_consecutive_errors = 0;
+            scd40_available = true;
 
             // Update global variables (locked: read concurrently by display_rotation_task)
             if (scd40_data_mutex && xSemaphoreTake(scd40_data_mutex, portMAX_DELAY) == pdTRUE) {
@@ -1704,6 +1707,11 @@ static void scd40_sensor_task(void *arg)
 
             // Attempt I2C bus reinitialization after too many errors
             if (scd40_consecutive_errors >= SCD40_MAX_ERRORS_BEFORE_REINIT) {
+                // Sensor is not responding - flag it unavailable so the OLED
+                // (display_rotation_task) shows "SCD40 ERR" instead of a frozen
+                // or stale reading, and Matter control commands are rejected
+                // instead of being sent to a dead I2C device.
+                scd40_available = false;
                 ESP_LOGW(TAG, "Too many consecutive errors - attempting I2C bus recovery...");
 
                 esp_err_t reinit_err = i2c_bus_reinit();
@@ -1831,7 +1839,7 @@ static void display_rotation_task(void *arg)
                                        input_states, output_states,
                                        timeinfo.tm_mday, timeinfo.tm_mon + 1, timeinfo.tm_year + 1900,
                                        timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec,
-                                       oled_air_quality, current_value);
+                                       oled_air_quality, current_value, scd40_available);
         }
 
         vTaskDelay(pdMS_TO_TICKS(tick_ms));
